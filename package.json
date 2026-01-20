@@ -1,0 +1,22 @@
+{
+    "name": "eagle-format-converter",
+    "version": "2.0.0",
+    "description": "Eagle plugin for universal media format conversion",
+    "main": "js/plugin.js",
+    "scripts": {
+        "postinstall": "echo 'Dependencies installed successfully!'"
+    },
+    "dependencies": {
+        "node-webpmux": "^3.2.0"
+    },
+    "keywords": [
+        "eagle",
+        "plugin",
+        "format",
+        "converter",
+        "webp",
+        "ffmpeg"
+    ],
+    "author": "",
+    "license": "MIT"
+}

@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eagle Format Converter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 560px;
+            margin: 0 auto;
+        }
+
+        /* 标题区域 */
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #00d9ff, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 4px;
+        }
+
+        .header .subtitle {
+            font-size: 0.875rem;
+            color: #8b8b9e;
+        }
+
+        /* 卡片样式 */
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            backdrop-filter: blur(10px);
+        }
+
+        .card-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #8b8b9e;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+        }
+
+        /* 文件列表 */
+        .file-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            margin-bottom: 4px;
+        }
+
+        .file-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #00d9ff33, #a855f733);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #00d9ff;
+        }
+
+        .file-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-name {
+            font-size: 0.875rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-meta {
+            font-size: 0.75rem;
+            color: #8b8b9e;
+        }
+
+        /* 格式选择 */
+        .format-section {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .format-group {
+            flex: 1;
+        }
+
+        .format-label {
+            font-size: 0.75rem;
+            color: #8b8b9e;
+            margin-bottom: 6px;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        select:hover {
+            border-color: rgba(0, 217, 255, 0.5);
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #00d9ff;
+            box-shadow: 0 0 0 3px rgba(0, 217, 255, 0.2);
+        }
+
+        option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+
+        .format-arrow {
+            font-size: 1.5rem;
+            color: #00d9ff;
+            padding-top: 20px;
+        }
+
+        /* 质量滑块 */
+        .quality-section {
+            margin-top: 12px;
+        }
+
+        .quality-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .quality-value {
+            color: #00d9ff;
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            -webkit-appearance: none;
+            appearance: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #00d9ff, #a855f7);
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 217, 255, 0.4);
+        }
+
+        /* 操作按钮 */
+        .actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 20px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00d9ff, #0099cc);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(0, 217, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 217, 255, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            color: #8b8b9e;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+        }
+
+        /* 进度条 */
+        .progress-section {
+            display: none;
+        }
+
+        .progress-section.active {
+            display: block;
+        }
+
+        .progress-bar-container {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00d9ff, #a855f7);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .progress-text {
+            font-size: 0.875rem;
+            color: #8b8b9e;
+            text-align: center;
+        }
+
+        /* 状态消息 */
+        .status-message {
+            text-align: center;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            margin-top: 16px;
+            display: none;
+        }
+
+        .status-message.success {
+            display: block;
+            background: rgba(34, 197, 94, 0.15);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #22c55e;
+        }
+
+        .status-message.error {
+            display: block;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+        }
+
+        .status-message.warning {
+            display: block;
+            background: rgba(234, 179, 8, 0.15);
+            border: 1px solid rgba(234, 179, 8, 0.3);
+            color: #eab308;
+        }
+
+        /* 下载提示 */
+        .download-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .download-overlay.active {
+            display: flex;
+        }
+
+        .download-content {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .download-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .download-title {
+            font-size: 1.25rem;
+            margin-bottom: 8px;
+        }
+
+        .download-subtitle {
+            color: #8b8b9e;
+            margin-bottom: 24px;
+        }
+
+        /* 帧提取选项 */
+        .extract-options {
+            display: none;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .extract-options.active {
+            display: block;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #00d9ff;
+            cursor: pointer;
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- 标题 -->
+        <div class="header">
+            <h1>🔄 Eagle Format Converter</h1>
+            <p class="subtitle">全能格式转换工具</p>
+        </div>
+
+        <!-- 文件列表 -->
+        <div class="card">
+            <div class="card-title">选中的文件</div>
+            <div class="file-list" id="fileList">
+                <div class="file-item">
+                    <div class="file-icon">...</div>
+                    <div class="file-info">
+                        <div class="file-name">加载中...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 格式选择 -->
+        <div class="card">
+            <div class="card-title">转换设置</div>
+            <div class="format-section">
+                <div class="format-group">
+                    <div class="format-label">源格式</div>
+                    <select id="sourceFormat" disabled>
+                        <option>检测中...</option>
+                    </select>
+                </div>
+                <div class="format-arrow">→</div>
+                <div class="format-group">
+                    <div class="format-label">目标格式</div>
+                    <select id="targetFormat">
+                        <option value="">请选择...</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 质量设置 -->
+            <div class="quality-section">
+                <div class="quality-header">
+                    <span class="format-label">输出质量</span>
+                    <span class="quality-value" id="qualityValue">90%</span>
+                </div>
+                <input type="range" id="qualitySlider" min="10" max="100" value="90">
+            </div>
+
+            <!-- 帧提取选项 -->
+            <div class="extract-options" id="extractOptions">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="extractFrames">
+                    <label for="extractFrames">提取为 PNG 序列帧</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- 进度显示 -->
+        <div class="card progress-section" id="progressSection">
+            <div class="card-title">转换进度</div>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="progress-text" id="progressText">准备中...</div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="actions">
+            <button class="btn btn-secondary" id="cancelBtn" onclick="window.close()">取消</button>
+            <button class="btn btn-primary" id="convertBtn" disabled>开始转换</button>
+        </div>
+
+        <!-- 状态消息 -->
+        <div class="status-message" id="statusMessage"></div>
+    </div>
+
+    <!-- FFmpeg 下载覆盖层 -->
+    <div class="download-overlay" id="downloadOverlay">
+        <div class="download-content">
+            <div class="download-icon">📦</div>
+            <div class="download-title">首次使用配置</div>
+            <div class="download-subtitle" id="downloadStatus">正在下载 ffmpeg...</div>
+            <div class="progress-bar-container" style="width: 250px;">
+                <div class="progress-bar" id="downloadProgress"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/plugin.js"></script>
+</body>
+
+</html>
